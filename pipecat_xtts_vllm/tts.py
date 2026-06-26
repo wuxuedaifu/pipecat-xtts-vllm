@@ -40,6 +40,11 @@ class XTTSVLLMTTSService(TTSService):
         **kwargs,
     ):
         super().__init__(sample_rate=sample_rate, **kwargs)
+        # TTSService stores sample_rate as _init_sample_rate and only copies it to
+        # _sample_rate (the backing field for the sample_rate property) inside start().
+        # Set it here so run_tts can use self.sample_rate before start() is called
+        # (e.g. in unit tests that call run_tts directly without a pipeline).
+        self._sample_rate = sample_rate
         if reference_audio is None and conditioning is None:
             raise ValueError(
                 "Provide either reference_audio (bytes) or precomputed conditioning"
@@ -56,11 +61,42 @@ class XTTSVLLMTTSService(TTSService):
     def can_generate_metrics(self) -> bool:
         return True
 
-    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Frame | None, None]:
-        # Placeholder — implemented in Task 3. Required here because TTSService
-        # declares run_tts as @abstractmethod; without it Python refuses instantiation.
-        raise NotImplementedError("run_tts will be implemented in Task 3")
-        yield  # pragma: no cover — makes this an async generator as the base requires
+    async def run_tts(
+        self, text: str, context_id: str
+    ) -> AsyncGenerator[Frame | None, None]:
+        await self._ensure_conditioning()
+        payload = {
+            "model": "xtts",
+            "input": text,
+            "response_format": "pcm",
+            "stream": True,
+            "chunk_size": self._chunk_size,
+            "language": self._language,
+            "speed": self._speed,
+            "gpt_cond_latent_b64": self._conditioning.gpt_cond_latent_b64,
+            "speaker_embeddings_b64": self._conditioning.speaker_embeddings_b64,
+        }
+        try:
+            await self.start_ttfb_metrics()
+            async with self._session.post(
+                f"{self._base_url}/v1/audio/speech", json=payload
+            ) as resp:
+                if resp.status != 200:
+                    body = await resp.text()
+                    yield ErrorFrame(
+                        f"XTTS-vLLM speech error {resp.status}: {body}"
+                    )
+                    return
+                await self.start_tts_usage_metrics(text)
+                async for chunk in resp.content.iter_any():
+                    if chunk:
+                        await self.stop_ttfb_metrics()
+                        yield TTSAudioRawFrame(
+                            chunk, self.sample_rate, 1, context_id=context_id
+                        )
+        except Exception as exc:  # noqa: BLE001 - surface as a pipeline frame
+            logger.exception("XTTS-vLLM TTS request failed")
+            yield ErrorFrame(f"XTTS-vLLM request failed: {exc}")
 
     async def _ensure_conditioning(self) -> None:
         if self._conditioning is not None:
