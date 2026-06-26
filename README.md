@@ -14,18 +14,15 @@ synthesized speech from an [XTTSv2-vLLM streaming server](https://github.com/wux
 
 ## Installation
 
-> **Note:** `pipecat-xtts-vllm` will be published to PyPI in a later step. Until then, install
-> from source:
->
-> ```bash
-> pip install -e .
-> ```
->
-> Once published:
->
-> ```bash
-> pip install pipecat-xtts-vllm
-> ```
+```bash
+pip install pipecat-xtts-vllm
+```
+
+To work on the package from source instead:
+
+```bash
+pip install -e .
+```
 
 ### Start the XTTSv2-vLLM server
 
@@ -134,11 +131,31 @@ directory.
 | `base_url` | _(required)_ | Base URL of the XTTSv2-vLLM streaming server (e.g. `http://localhost:8000`). |
 | `reference_audio` | `None` | Raw bytes of a reference WAV clip (~6 s) used for voice cloning. Required unless `conditioning` is given. |
 | `conditioning` | `None` | Optional precomputed `XTTSVLLMConditioning` (skips the `/v1/tts/conditioning` call); if set, it takes precedence over `reference_audio`. |
-| `language` | `"en"` | BCP-47 language code passed to the server. |
+| `language` | `"en"` | Language code passed to the server (see [Supported languages](#supported-languages)). |
 | `chunk_size` | `20` | Number of tokens per streaming chunk. |
 | `speed` | `1.0` | Speech rate multiplier. |
 | `sample_rate` | `24000` | PCM sample rate in Hz (should match the server output). |
 | `aiohttp_session` | `None` | External `aiohttp.ClientSession` to reuse. If `None`, a session is created and closed by the service. |
+
+---
+
+## Supported languages
+
+XTTSv2 supports 17 languages. Pass the matching code as the `language` argument:
+
+| Code | Language | Code | Language |
+|---|---|---|---|
+| `en` | English | `nl` | Dutch |
+| `es` | Spanish | `cs` | Czech |
+| `fr` | French | `ar` | Arabic |
+| `de` | German | `zh-cn` | Chinese (Simplified) |
+| `it` | Italian | `hu` | Hungarian |
+| `pt` | Portuguese | `ko` | Korean |
+| `pl` | Polish | `ja` | Japanese |
+| `tr` | Turkish | `hi` | Hindi |
+| `ru` | Russian | | |
+
+Pass `auto` to let the server auto-detect the language.
 
 ---
 
