@@ -126,14 +126,14 @@ directory.
 
 ## Configuration
 
-`XTTSVLLMTTSService` accepts keyword-only arguments. Exactly one of `reference_audio` or
-`conditioning` is required.
+`XTTSVLLMTTSService` accepts keyword-only arguments. At least one of `reference_audio` or
+`conditioning` must be given; if both are provided, `conditioning` takes precedence.
 
 | Parameter | Default | Description |
 |---|---|---|
 | `base_url` | _(required)_ | Base URL of the XTTSv2-vLLM streaming server (e.g. `http://localhost:8000`). |
-| `reference_audio` | `None` | Raw bytes of a reference WAV clip (~6 s) used for voice cloning. Mutually exclusive with `conditioning`. |
-| `conditioning` | `None` | Precomputed `XTTSVLLMConditioning` (skips the `/v1/tts/conditioning` call). Mutually exclusive with `reference_audio`. |
+| `reference_audio` | `None` | Raw bytes of a reference WAV clip (~6 s) used for voice cloning. Required unless `conditioning` is given. |
+| `conditioning` | `None` | Optional precomputed `XTTSVLLMConditioning` (skips the `/v1/tts/conditioning` call); if set, it takes precedence over `reference_audio`. |
 | `language` | `"en"` | BCP-47 language code passed to the server. |
 | `chunk_size` | `20` | Number of tokens per streaming chunk. |
 | `speed` | `1.0` | Speech rate multiplier. |
@@ -144,7 +144,7 @@ directory.
 
 ## Compatibility
 
-Last tested with **pipecat-ai v1.4.0** (Python 3.12).
+Supports Python 3.11+; last tested with **pipecat-ai v1.4.0** on Python 3.12.
 
 ---
 

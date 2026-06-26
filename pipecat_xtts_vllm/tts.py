@@ -66,6 +66,7 @@ class XTTSVLLMTTSService(TTSService):
         await super().start(frame)
         if self._session is None:
             self._session = aiohttp.ClientSession()
+        # Best-effort: pipecat's _start() logs/swallows start() exceptions; run_tts re-runs _ensure_conditioning and surfaces failures as ErrorFrame.
         await self._ensure_conditioning()
 
     async def stop(self, frame: EndFrame) -> None:
