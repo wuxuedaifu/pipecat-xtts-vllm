@@ -62,12 +62,14 @@ class XTTSVLLMTTSService(TTSService):
         return True
 
     async def start(self, frame: StartFrame) -> None:
+        """Open the aiohttp session and pre-compute voice-cloning conditioning."""
         await super().start(frame)
         if self._session is None:
             self._session = aiohttp.ClientSession()
         await self._ensure_conditioning()
 
     async def stop(self, frame: EndFrame) -> None:
+        """Close the owned aiohttp session, if any."""
         await super().stop(frame)
         if self._own_session and self._session is not None:
             await self._session.close()
@@ -76,6 +78,7 @@ class XTTSVLLMTTSService(TTSService):
     async def run_tts(
         self, text: str, context_id: str
     ) -> AsyncGenerator[Frame | None, None]:
+        """Stream synthesized PCM audio frames for the given text via the XTTSv2-vLLM server."""
         try:
             await self._ensure_conditioning()
             payload = {
@@ -111,6 +114,7 @@ class XTTSVLLMTTSService(TTSService):
             yield ErrorFrame(f"XTTS-vLLM request failed: {exc}")
 
     async def _ensure_conditioning(self) -> None:
+        """Compute and cache voice-cloning conditioning from reference_audio if not already set."""
         if self._conditioning is not None:
             return
         speaker_b64 = base64.b64encode(self._reference_audio).decode("utf-8")
