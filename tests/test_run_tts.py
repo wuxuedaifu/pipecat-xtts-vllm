@@ -43,3 +43,23 @@ async def test_run_tts_error_status_yields_error_frame():
         await svc._session.close()
     assert any(isinstance(f, ErrorFrame) for f in frames)
     assert not any(isinstance(f, TTSAudioRawFrame) for f in frames)
+
+
+@pytest.mark.asyncio
+async def test_run_tts_conditioning_failure_yields_error_frame():
+    # Service with reference_audio (no precomputed conditioning) so run_tts
+    # must call /v1/tts/conditioning, which fails here.
+    svc = XTTSVLLMTTSService(
+        base_url="http://server",
+        reference_audio=b"ref-audio",
+        sample_rate=24000,
+    )
+    svc._session = aiohttp.ClientSession()
+    try:
+        with aioresponses() as m:
+            m.post("http://server/v1/tts/conditioning", status=500, body="boom")
+            frames = [f async for f in svc.run_tts("hello", "ctx-1")]
+    finally:
+        await svc._session.close()
+    assert any(isinstance(f, ErrorFrame) for f in frames)
+    assert not any(isinstance(f, TTSAudioRawFrame) for f in frames)

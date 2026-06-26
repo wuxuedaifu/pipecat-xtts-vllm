@@ -64,19 +64,19 @@ class XTTSVLLMTTSService(TTSService):
     async def run_tts(
         self, text: str, context_id: str
     ) -> AsyncGenerator[Frame | None, None]:
-        await self._ensure_conditioning()
-        payload = {
-            "model": "xtts",
-            "input": text,
-            "response_format": "pcm",
-            "stream": True,
-            "chunk_size": self._chunk_size,
-            "language": self._language,
-            "speed": self._speed,
-            "gpt_cond_latent_b64": self._conditioning.gpt_cond_latent_b64,
-            "speaker_embeddings_b64": self._conditioning.speaker_embeddings_b64,
-        }
         try:
+            await self._ensure_conditioning()
+            payload = {
+                "model": "xtts",
+                "input": text,
+                "response_format": "pcm",
+                "stream": True,
+                "chunk_size": self._chunk_size,
+                "language": self._language,
+                "speed": self._speed,
+                "gpt_cond_latent_b64": self._conditioning.gpt_cond_latent_b64,
+                "speaker_embeddings_b64": self._conditioning.speaker_embeddings_b64,
+            }
             await self.start_ttfb_metrics()
             async with self._session.post(
                 f"{self._base_url}/v1/audio/speech", json=payload
