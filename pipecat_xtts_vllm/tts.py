@@ -6,6 +6,7 @@ import aiohttp
 from loguru import logger
 
 from pipecat.frames.frames import EndFrame, ErrorFrame, Frame, StartFrame, TTSAudioRawFrame
+from pipecat.services.settings import TTSSettings
 from pipecat.services.tts_service import TTSService
 
 DEFAULT_SAMPLE_RATE = 24000
@@ -19,12 +20,20 @@ class XTTSVLLMConditioning:
     speaker_embeddings_b64: str
 
 
+class XTTSVLLMTTSSettings(TTSSettings):
+    """Store-mode settings for XTTSVLLMTTSService (model/voice/language)."""
+
+    pass
+
+
 class XTTSVLLMTTSService(TTSService):
     """Pipecat TTS service for the XTTSv2-vLLM streaming server.
 
     Streams PCM audio from POST /v1/audio/speech. Voice-cloning conditioning is
     computed once via POST /v1/tts/conditioning and cached for the service's life.
     """
+
+    Settings = XTTSVLLMTTSSettings
 
     def __init__(
         self,
@@ -39,7 +48,14 @@ class XTTSVLLMTTSService(TTSService):
         aiohttp_session: Optional[aiohttp.ClientSession] = None,
         **kwargs,
     ):
-        super().__init__(sample_rate=sample_rate, **kwargs)
+        # Initialize complete store-mode settings so the base class validation
+        # passes (model/voice/language must be real values, not NOT_GIVEN). We
+        # don't use OpenAI-style voice names (voice cloning is driven by
+        # reference_audio/conditioning), so voice is None.
+        default_settings = self.Settings(model="xtts", voice=None, language=language)
+        super().__init__(
+            sample_rate=sample_rate, settings=default_settings, **kwargs
+        )
         # TTSService stores sample_rate as _init_sample_rate and only copies it to
         # _sample_rate (the backing field for the sample_rate property) inside start().
         # Set it here so run_tts can use self.sample_rate before start() is called
