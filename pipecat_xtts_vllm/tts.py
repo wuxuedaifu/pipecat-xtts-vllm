@@ -5,7 +5,7 @@ from typing import AsyncGenerator, Optional
 import aiohttp
 from loguru import logger
 
-from pipecat.frames.frames import ErrorFrame, Frame, TTSAudioRawFrame
+from pipecat.frames.frames import EndFrame, ErrorFrame, Frame, StartFrame, TTSAudioRawFrame
 from pipecat.services.tts_service import TTSService
 
 DEFAULT_SAMPLE_RATE = 24000
@@ -60,6 +60,18 @@ class XTTSVLLMTTSService(TTSService):
 
     def can_generate_metrics(self) -> bool:
         return True
+
+    async def start(self, frame: StartFrame) -> None:
+        await super().start(frame)
+        if self._session is None:
+            self._session = aiohttp.ClientSession()
+        await self._ensure_conditioning()
+
+    async def stop(self, frame: EndFrame) -> None:
+        await super().stop(frame)
+        if self._own_session and self._session is not None:
+            await self._session.close()
+            self._session = None
 
     async def run_tts(
         self, text: str, context_id: str
